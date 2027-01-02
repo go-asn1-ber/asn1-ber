@@ -111,17 +111,19 @@ func parseBinaryFloat(v []byte) (float64, error) {
 		return 0.0, errors.New("too big value of mantissa")
 	}
 
-	mant, err := ParseInt64(v)
-	if err != nil {
-		return 0.0, err
+	// The mantissa is an unsigned integer, the sign is in the information octet
+	// (X.690, 8.5.7.5).
+	var mant uint64
+	for _, b := range v {
+		mant = mant<<8 | uint64(b)
 	}
-	mantissa := mant << scale
+	mantissa := float64(mant) * float64(uint64(1)<<scale)
 
-	if info&0x40 == 0x40 {
+	if info&0x40 == 0x40 && mant != 0 {
 		mantissa = -mantissa
 	}
 
-	return float64(mantissa) * math.Pow(float64(base), float64(exponent)), nil
+	return mantissa * math.Pow(float64(base), float64(exponent)), nil
 }
 
 func parseDecimalFloat(v []byte) (val float64, err error) {

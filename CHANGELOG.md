@@ -36,6 +36,8 @@ All notable changes to this project are documented here. The format is based on
 - An 8-byte long-form length with the high bit set decoded to a negative
   length and was mistaken for indefinite length; it is now rejected as
   overflow.
+- The mantissa of a binary-encoded `REAL` was read as a signed integer, so a
+  value such as `129` decoded to `-127`; it is now read as unsigned.
 - `DecodePacket` returned a partially-populated packet on a decode error
   despite documenting that it returns `nil`.
 - Memory amplification in `AppendChild`, which retained a serialized copy of
