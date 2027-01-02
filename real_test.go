@@ -43,3 +43,32 @@ func TestRealBinaryDecodingTC10(t *testing.T) {
 		t.Errorf("invalid value parsed in tc10: %f <=> %f", result, expected)
 	}
 }
+
+func TestRealBinaryUnsignedMantissa(t *testing.T) {
+	for _, tc := range []struct {
+		content  []byte
+		expected float64
+	}{
+		{[]byte{0x80, 0x00, 0x7f}, 127},
+		{[]byte{0x80, 0x00, 0x81}, 129},
+		{[]byte{0xc0, 0x00, 0x81}, -129},
+		{[]byte{0x80, 0x00, 0x00, 0x81}, 129},
+		{[]byte{0x80, 0xff, 0xc9}, 100.5},
+		{[]byte{0x8c, 0x00, 0xff}, 2040},
+		{[]byte{0x80, 0x00, 0x80, 0, 0, 0, 0, 0, 0, 0}, 1 << 63},
+	} {
+		dec, err := ParseReal(tc.content)
+		if err != nil {
+			t.Errorf("Failed to decode % x: %s", tc.content, err)
+		}
+		if dec != tc.expected {
+			t.Errorf("decoded % x: got %f, expected %f", tc.content, dec, tc.expected)
+		}
+	}
+
+	for _, content := range [][]byte{{0x80, 0x00, 0x00}, {0xc0, 0x00, 0x00}} {
+		if dec, err := ParseReal(content); err == nil {
+			t.Errorf("decoded zero mantissa % x without an error: %f", content, dec)
+		}
+	}
+}
